@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block contenido %}
+
+
+<h1>Dashboard con Gráficas</h1>
+
+<div class="row">
+
+    <div class="col-md-6">
+
+        <canvas id="graficaVentas"></canvas>
+
+    </div>
+
+    <div class="col-md-6">
+
+        <canvas id="graficaStock"></canvas>
+
+    </div>
+
+</div>
+
+<script>
+fetch('/api/ventas_usuario')
+
+.then(response => response.json())
+
+.then(data => {
+
+    let nombres = [];
+    let ventas = [];
+
+    data.forEach(item => {
+
+        nombres.push(item.nombre);
+        ventas.push(item.total_ventas);
+
+    });
+
+    new Chart(
+        document.getElementById('graficaVentas'),
+        {
+            type: 'bar',
+
+            data: {
+
+                labels: nombres,
+
+                datasets: [{
+
+                    label: 'Ventas',
+
+                    data: ventas
+
+                }]
+            }
+        }
+    );
+
+});
+
+fetch('/api/stock')
+
+.then(response => response.json())
+
+.then(data => {
+
+    let productos = [];
+    let stock = [];
+
+    data.forEach(item => {
+
+        productos.push(item.nombre);
+        stock.push(item.stock);
+
+    });
+
+    new Chart(
+        document.getElementById('graficaStock'),
+        {
+            type: 'pie',
+
+            data: {
+
+                labels: productos,
+
+                datasets: [{
+
+                    data: stock
+
+                }]
+            }
+        }
+    );
+
+});
+</script>
+
+{% endblock %}

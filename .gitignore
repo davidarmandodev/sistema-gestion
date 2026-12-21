@@ -1,0 +1,25 @@
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Copias de seguridad
+backups/
+backup_*.sql
+
+# Archivos temporales
+.DS_Store
+Thumbs.db
+
+# Configuraciones locales
+.vscode/

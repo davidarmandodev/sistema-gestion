@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block contenido %}
+
+<h1 class="mb-4">Dashboard General</h1>
+
+<table class="table table-bordered">
+
+<tr>
+<th>Indicador</th>
+<th>Valor</th>
+</tr>
+
+<tr>
+<td>Total Usuarios</td>
+<td>{{ usuarios.total_usuarios }}</td>
+</tr>
+
+<tr>
+<td>Total Productos</td>
+<td>{{ productos.total_productos }}</td>
+</tr>
+
+<tr>
+<td>Total Ventas</td>
+<td>{{ ventas.total_ventas }}</td>
+</tr>
+
+<tr>
+<td>Unidades Vendidas</td>
+<td>{{ unidades.unidades }}</td>
+</tr>
+
+</table>
+
+{% endblock %}

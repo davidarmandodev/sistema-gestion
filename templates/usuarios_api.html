@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="mb-4"><p class="text-primary text-uppercase fw-semibold mb-1">Administración</p><h1 class="h2">Usuarios</h1><p class="text-secondary mb-0">Crea usuarios y asigna su nivel de acceso.</p></div>
+<div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <form id="form-usuario" class="row g-3">
+    <div class="col-md-3"><label class="form-label" for="nombre">Nombre</label><input id="nombre" class="form-control" required minlength="2" maxlength="100"></div>
+    <div class="col-md-3"><label class="form-label" for="correo">Correo</label><input id="correo" type="email" class="form-control" required maxlength="150"></div>
+    <div class="col-md-3"><label class="form-label" for="contrasena">Contraseña inicial</label><input id="contrasena" type="password" class="form-control" required minlength="8" autocomplete="new-password"></div>
+    <div class="col-md-2"><label class="form-label" for="rol">Rol</label><select id="rol" class="form-select"><option>Empleado</option><option>Supervisor</option><option>Administrador</option></select></div>
+    <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Crear</button></div>
+  </form>
+  <div id="mensaje" class="mt-3" role="status" aria-live="polite"></div>
+</div></div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4"><div class="d-flex justify-content-between mb-3"><h2 class="h5">Cuentas del sistema</h2><span id="conteo" class="text-secondary"></span></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th class="text-end">Acción</th></tr></thead><tbody id="tablaUsuarios"></tbody></table></div>
+</div></div>
+<script>
+const cuerpo = document.getElementById('tablaUsuarios');
+const aviso = document.getElementById('mensaje');
+async function cargarUsuarios(){
+  const response = await fetch('/api/usuarios');
+  const datos = await response.json();
+  if(!response.ok) throw new Error(datos.error || 'No se pudieron cargar los usuarios');
+  cuerpo.replaceChildren();
+  datos.forEach(usuario => {
+    const fila = document.createElement('tr');
+    [usuario.nombre, usuario.correo, usuario.rol].forEach(valor => { const celda=document.createElement('td'); celda.textContent=valor; fila.append(celda); });
+    const acciones=document.createElement('td'); acciones.className='text-end';
+    const editar=document.createElement('button'); editar.className='btn btn-outline-primary btn-sm me-2'; editar.textContent='Editar'; editar.onclick=()=>editarUsuario(usuario);
+    const borrar=document.createElement('button'); borrar.className='btn btn-outline-danger btn-sm'; borrar.textContent='Eliminar'; borrar.onclick=()=>eliminarUsuario(usuario);
+    acciones.append(editar,borrar); fila.append(acciones); cuerpo.append(fila);
+  });
+  document.getElementById('conteo').textContent=`${datos.length} usuario(s)`;
+}
+async function api(url, opciones={}){
+  const respuesta=await fetch(url, opciones); const datos=await respuesta.json();
+  if(!respuesta.ok) throw new Error(datos.error || 'La operación no pudo completarse');
+  return datos;
+}
+document.getElementById('form-usuario').addEventListener('submit', async evento=>{
+  evento.preventDefault(); aviso.className='mt-3';
+  try{
+    const datos=await api('/api/usuarios',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nombre:document.getElementById('nombre').value,correo:document.getElementById('correo').value,contrasena:document.getElementById('contrasena').value,rol:document.getElementById('rol').value})});
+    aviso.classList.add('alert','alert-success'); aviso.textContent=datos.mensaje; evento.target.reset(); await cargarUsuarios();
+  }catch(error){aviso.classList.add('alert','alert-danger');aviso.textContent=error.message;}
+});
+async function editarUsuario(usuario){
+  const nombre=prompt('Nombre',usuario.nombre); if(nombre===null)return;
+  const correo=prompt('Correo',usuario.correo); if(correo===null)return;
+  try{await api(`/api/usuarios/${usuario.id_usuario}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({nombre,correo})});await cargarUsuarios();}
+  catch(error){alert(error.message);}
+}
+async function eliminarUsuario(usuario){
+  if(!confirm(`¿Eliminar a ${usuario.nombre}?`))return;
+  try{await api(`/api/usuarios/${usuario.id_usuario}`,{method:'DELETE'});await cargarUsuarios();}
+  catch(error){alert(error.message);}
+}
+cargarUsuarios().catch(error=>{aviso.className='alert alert-danger';aviso.textContent=error.message;});
+</script>
+{% endblock %}

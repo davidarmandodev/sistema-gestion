@@ -1,0 +1,878 @@
+{% extends "base.html" %}
+
+{% block contenido %}
+
+<h1>Productos desde API</h1>
+
+
+<!-- ============================================================
+     FORMULARIO CREAR PRODUCTO
+============================================================ -->
+
+<h3>Agregar producto</h3>
+
+<div class="row mb-4">
+
+    <div class="col-md-3">
+        <input
+            type="text"
+            id="nombre"
+            class="form-control"
+            placeholder="Nombre del producto"
+        >
+    </div>
+
+    <div class="col-md-3">
+        <input
+            type="number"
+            id="precio"
+            class="form-control"
+            placeholder="Precio"
+        >
+    </div>
+
+    <div class="col-md-2">
+        <input
+            type="number"
+            id="stock"
+            class="form-control"
+            placeholder="Stock"
+        >
+    </div>
+
+    <div class="col-md-2">
+
+        <button
+            class="btn btn-success"
+            onclick="crearProducto()"
+        >
+            Agregar producto
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     TABLA PRODUCTOS
+============================================================ -->
+
+<table class="table table-striped">
+
+    <thead>
+
+        <tr>
+
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Acciones</th>
+
+        </tr>
+
+    </thead>
+
+    <tbody id="tabla-productos">
+
+    </tbody>
+
+</table>
+
+
+
+<!-- ============================================================
+     FORMULARIO EDITAR PRODUCTO
+============================================================ -->
+
+<div
+    class="modal fade"
+    id="modalEditar"
+    tabindex="-1"
+    aria-hidden="true"
+>
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    Editar producto
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+
+                <!-- ID oculto -->
+
+                <input
+                    type="hidden"
+                    id="editar_id"
+                >
+
+
+                <!-- Nombre -->
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Nombre del producto
+                    </label>
+
+                    <input
+                        type="text"
+                        id="editar_nombre"
+                        class="form-control"
+                    >
+
+                </div>
+
+
+                <!-- Precio -->
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Precio
+                    </label>
+
+                    <input
+                        type="number"
+                        id="editar_precio"
+                        class="form-control"
+                    >
+
+                </div>
+
+
+                <!-- Stock -->
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Stock
+                    </label>
+
+                    <input
+                        type="number"
+                        id="editar_stock"
+                        class="form-control"
+                    >
+
+                </div>
+
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    Cancelar
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    onclick="guardarEdicion()"
+                >
+                    Guardar cambios
+                </button>
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+
+/* ============================================================
+   CARGAR PRODUCTOS
+============================================================ */
+
+async function cargarProductos() {
+    const tabla = document.getElementById("tabla-productos");
+    try {
+        const response = await fetch("/api/productos");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar los productos");
+        tabla.replaceChildren();
+        data.forEach(producto => {
+            const fila = document.createElement("tr");
+            [producto.id_producto, producto.nombre, `$${Number(producto.precio).toLocaleString("es-CO")}`].forEach(valor => {
+                const celda = document.createElement("td"); celda.textContent = valor; fila.append(celda);
+            });
+            const stockCelda = document.createElement("td");
+            const controles = document.createElement("div"); controles.className = "d-flex align-items-center gap-2";
+            const menos = document.createElement("button"); menos.className = "btn btn-outline-danger btn-sm"; menos.textContent = "−"; menos.onclick = () => cambiarStock(producto, -1);
+            const valorStock = document.createElement("strong"); valorStock.textContent = producto.stock;
+            const mas = document.createElement("button"); mas.className = "btn btn-outline-success btn-sm"; mas.textContent = "+"; mas.onclick = () => cambiarStock(producto, 1);
+            controles.append(menos, valorStock, mas); stockCelda.append(controles); fila.append(stockCelda);
+            const acciones = document.createElement("td");
+            const editar = document.createElement("button"); editar.className = "btn btn-primary btn-sm me-2"; editar.textContent = "Editar"; editar.onclick = () => abrirEditar(producto);
+            const eliminar = document.createElement("button"); eliminar.className = "btn btn-danger btn-sm"; eliminar.textContent = "Eliminar"; eliminar.onclick = () => eliminarProducto(producto.id_producto);
+            acciones.append(editar, eliminar); fila.append(acciones); tabla.append(fila);
+        });
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Error al cargar los productos");
+    }
+}
+
+
+/* ============================================================
+/* ============================================================
+   CAMBIAR STOCK
+============================================================ */
+
+function cambiarStock(producto, cambio) {
+
+    const nuevoStock =
+        Number(producto.stock) + cambio;
+
+
+    /* --------------------------------------------------------
+       VALIDAR STOCK
+    -------------------------------------------------------- */
+
+    if (nuevoStock < 0) {
+
+        alert("El stock no puede ser menor que 0");
+
+        return;
+
+    }
+
+
+    /* --------------------------------------------------------
+       ACTUALIZAR PRODUCTO
+    -------------------------------------------------------- */
+
+    fetch(`/api/productos/${producto.id_producto}`, {
+
+        method: "PUT",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            nombre: producto.nombre,
+
+            precio: producto.precio,
+
+            stock: nuevoStock
+
+        })
+
+    })
+
+
+    /* --------------------------------------------------------
+       RESPUESTA DEL SERVIDOR
+    -------------------------------------------------------- */
+
+    .then(async response => {
+
+        console.log(
+            "STATUS:",
+            response.status
+        );
+
+
+        const texto =
+            await response.text();
+
+
+        console.log(
+            "RESPUESTA:",
+            texto
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Error HTTP ${response.status}: ${texto}`
+            );
+
+        }
+
+
+        return JSON.parse(texto);
+
+    })
+
+
+    /* --------------------------------------------------------
+       ACTUALIZACIÓN CORRECTA
+    -------------------------------------------------------- */
+
+    .then(data => {
+
+        console.log(
+            "STOCK ACTUALIZADO:",
+            data
+        );
+
+
+        cargarProductos();
+
+    })
+
+
+    /* --------------------------------------------------------
+       MANEJO DE ERRORES
+    -------------------------------------------------------- */
+
+    .catch(error => {
+
+        console.error(
+            "ERROR AL CAMBIAR STOCK:",
+            error
+        );
+
+
+        alert(
+            "No fue posible actualizar el stock:\n\n" +
+            error.message
+        );
+
+    });
+
+}
+
+/* ============================================================
+   CREAR PRODUCTO
+============================================================ */
+
+function crearProducto() {
+
+    const nombre =
+        document.getElementById("nombre").value.trim();
+
+    const precio =
+        Number(document.getElementById("precio").value);
+
+    const stock =
+        Number(document.getElementById("stock").value);
+
+
+    /* ========================================================
+       VALIDAR NOMBRE
+    ======================================================== */
+
+    if (!nombre) {
+
+        alert("Ingrese el nombre del producto");
+
+        return;
+    }
+
+
+    if (nombre.length < 2) {
+
+        alert("El nombre del producto debe tener al menos 2 caracteres");
+
+        return;
+    }
+
+
+    /* ========================================================
+       VALIDAR PRECIO
+    ======================================================== */
+
+    if (!Number.isFinite(precio) || precio <= 0) {
+
+        alert("El precio debe ser un número mayor que 0");
+
+        return;
+    }
+
+
+    /* ========================================================
+       VALIDAR STOCK
+    ======================================================== */
+
+    if (!Number.isInteger(stock) || stock < 0) {
+
+        alert("El stock debe ser un número entero mayor o igual a 0");
+
+        return;
+    }
+
+
+    /* ========================================================
+       ENVIAR PRODUCTO A LA API
+    ======================================================== */
+
+    fetch("/api/productos", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            nombre: nombre,
+            precio: precio,
+            stock: stock
+
+        })
+
+    })
+
+
+    /* ========================================================
+       RESPUESTA DEL SERVIDOR
+    ======================================================== */
+
+    .then(async response => {
+
+        const texto = await response.text();
+
+
+        console.log(
+            "STATUS:",
+            response.status
+        );
+
+
+        console.log(
+            "RESPUESTA:",
+            texto
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Error HTTP ${response.status}: ${texto}`
+            );
+
+        }
+
+
+        return JSON.parse(texto);
+
+    })
+
+
+    /* ========================================================
+       PRODUCTO CREADO
+    ======================================================== */
+
+    .then(data => {
+
+        console.log(
+            "PRODUCTO CREADO:",
+            data
+        );
+
+
+        alert(data.mensaje);
+
+
+        /* Limpiar formulario */
+
+        document.getElementById("nombre").value = "";
+
+        document.getElementById("precio").value = "";
+
+        document.getElementById("stock").value = "";
+
+
+        /* Recargar productos */
+
+        cargarProductos();
+
+    })
+
+
+    /* ========================================================
+       MANEJO DE ERRORES
+    ======================================================== */
+
+    .catch(error => {
+
+        console.error(
+            "ERROR AL CREAR PRODUCTO:",
+            error
+        );
+
+
+        alert(
+            "No fue posible crear el producto:\n\n" +
+            error.message
+        );
+
+    });
+
+}
+
+/* ============================================================
+   ABRIR FORMULARIO EDITAR
+============================================================ */
+
+function abrirEditar(producto) {
+
+
+    document.getElementById("editar_id").value =
+        producto.id_producto;
+
+
+    document.getElementById("editar_nombre").value =
+        producto.nombre;
+
+
+    document.getElementById("editar_precio").value =
+        producto.precio;
+
+
+    document.getElementById("editar_stock").value =
+        producto.stock;
+
+
+    const modal =
+        new bootstrap.Modal(
+            document.getElementById("modalEditar")
+        );
+
+
+    modal.show();
+
+}
+
+
+
+/* ============================================================
+   GUARDAR EDICIÓN
+============================================================ */
+
+/* ============================================================
+   GUARDAR EDICIÓN
+============================================================ */
+
+function guardarEdicion() {
+
+    const id =
+        document.getElementById("editar_id").value;
+
+    const nombre =
+        document.getElementById("editar_nombre").value.trim();
+
+    const precioTexto =
+        document.getElementById("editar_precio").value.trim();
+
+    const stockTexto =
+        document.getElementById("editar_stock").value.trim();
+
+
+    /* ========================================================
+       VALIDAR NOMBRE
+    ======================================================== */
+
+    if (!nombre) {
+
+        alert("Ingrese el nombre del producto");
+
+        return;
+    }
+
+
+    if (nombre.length < 2) {
+
+        alert(
+            "El nombre del producto debe tener mínimo 2 caracteres"
+        );
+
+        return;
+    }
+
+
+    /* ========================================================
+       VALIDAR PRECIO
+    ======================================================== */
+
+    const precio = Number(precioTexto);
+
+    if (
+        precioTexto === "" ||
+        !Number.isFinite(precio) ||
+        precio <= 0
+    ) {
+
+        alert(
+            "El precio debe ser un número mayor a 0"
+        );
+
+        return;
+    }
+
+
+    /* ========================================================
+       VALIDAR STOCK
+    ======================================================== */
+
+    const stock = Number(stockTexto);
+
+    if (
+        stockTexto === "" ||
+        !Number.isInteger(stock) ||
+        stock < 0
+    ) {
+
+        alert(
+            "El stock debe ser un número entero mayor o igual a 0"
+        );
+
+        return;
+    }
+
+
+    /* ========================================================
+       MOSTRAR DATOS ANTES DEL PUT
+    ======================================================== */
+
+    console.log("ID:", id);
+    console.log("Nombre:", nombre);
+    console.log("Precio:", precio);
+    console.log("Stock:", stock);
+
+
+    /* ========================================================
+       ACTUALIZAR PRODUCTO
+    ======================================================== */
+
+    fetch(`/api/productos/${id}`, {
+
+        method: "PUT",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            nombre: nombre,
+            precio: precio,
+            stock: stock
+
+        })
+
+    })
+
+
+    /* ========================================================
+       MANEJO DE RESPUESTA
+    ======================================================== */
+
+    .then(async response => {
+
+        console.log("STATUS:", response.status);
+
+        const texto = await response.text();
+
+        console.log(
+            "RESPUESTA DEL SERVIDOR:",
+            texto
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Error HTTP ${response.status}: ${texto}`
+            );
+
+        }
+
+
+        return JSON.parse(texto);
+
+    })
+
+
+    /* ========================================================
+       ACTUALIZACIÓN CORRECTA
+    ======================================================== */
+
+    .then(data => {
+
+        console.log(
+            "ACTUALIZACIÓN CORRECTA:",
+            data
+        );
+
+        alert(data.mensaje);
+
+
+        cargarProductos();
+
+
+        const modalElement =
+            document.getElementById("modalEditar");
+
+
+        const modal =
+            bootstrap.Modal.getInstance(
+                modalElement
+            );
+
+
+        if (modal) {
+
+            modal.hide();
+
+        }
+
+    })
+
+
+    /* ========================================================
+       MANEJO DE ERRORES
+    ======================================================== */
+
+    .catch(error => {
+
+        console.error(
+            "ERROR COMPLETO:",
+            error
+        );
+
+        alert(
+            "Error al actualizar:\n\n" +
+            error.message
+        );
+
+    });
+
+}
+
+
+/* ============================================================
+   ELIMINAR PRODUCTO
+============================================================ */
+
+function eliminarProducto(id) {
+
+    const confirmar = confirm(
+        "¿Está seguro de eliminar este producto?"
+    );
+
+    if (!confirmar) {
+        return;
+    }
+
+
+    fetch(`/api/productos/${id}`, {
+
+        method: "DELETE"
+
+    })
+
+    .then(async response => {
+
+        console.log(
+            "STATUS ELIMINAR:",
+            response.status
+        );
+
+
+        const texto =
+            await response.text();
+
+
+        console.log(
+            "RESPUESTA SERVIDOR:",
+            texto
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Error HTTP ${response.status}: ${texto}`
+            );
+
+        }
+
+
+        return JSON.parse(texto);
+
+    })
+
+
+    .then(data => {
+
+        console.log(
+            "ELIMINACIÓN CORRECTA:",
+            data
+        );
+
+
+        alert(data.mensaje);
+
+
+        cargarProductos();
+
+    })
+
+
+    .catch(error => {
+
+        console.error(
+            "ERROR AL ELIMINAR:",
+            error
+        );
+
+
+        alert(
+            "No fue posible eliminar el producto:\n\n" +
+            error.message
+        );
+
+    });
+
+}
+
+
+/* ============================================================
+   CARGAR AL ABRIR LA PÁGINA
+============================================================ */
+
+cargarProductos();
+
+
+</script>
+
+
+{% endblock %}

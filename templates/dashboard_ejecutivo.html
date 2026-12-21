@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><p class="text-primary text-uppercase fw-semibold mb-1">Resumen del negocio</p><h1 class="h2 mb-0">Panel ejecutivo</h1></div>
+  <a class="btn btn-primary" href="{{ url_for('ventas') }}">Registrar venta</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary">Usuarios activos</div><div class="display-6 fw-semibold" id="usuarios">—</div></div></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary">Productos en catálogo</div><div class="display-6 fw-semibold" id="productos">—</div></div></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary">Producto más vendido</div><div class="h4 mt-2" id="producto_top">—</div></div></div></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary">Vendedor con más unidades</div><div class="h4 mt-2" id="usuario_top">—</div></div></div></div>
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-secondary">Alerta de inventario</div><div class="h4 mt-2" id="stock_bajo">—</div></div></div></div>
+</div>
+<div id="error-panel" class="alert alert-danger d-none" role="alert"></div>
+<script>
+fetch('/api/dashboard_ejecutivo')
+  .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo cargar el panel'); return data; })
+  .then(data => {
+    document.getElementById('usuarios').textContent = data.usuarios;
+    document.getElementById('productos').textContent = data.productos;
+    document.getElementById('producto_top').textContent = data.producto_top ? `${data.producto_top.nombre} (${data.producto_top.total_unidades} unidades)` : 'Sin ventas registradas';
+    document.getElementById('usuario_top').textContent = data.usuario_top ? `${data.usuario_top.nombre} (${data.usuario_top.total_ventas} unidades)` : 'Sin ventas registradas';
+    document.getElementById('stock_bajo').textContent = data.stock_bajo ? `${data.stock_bajo.nombre} (${data.stock_bajo.stock} disponibles)` : 'Inventario saludable';
+  })
+  .catch(error => { const panel = document.getElementById('error-panel'); panel.textContent = error.message; panel.classList.remove('d-none'); });
+</script>
+{% endblock %}

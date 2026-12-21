@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block contenido %}
+
+<h1>Dashboard de Ventas</h1>
+
+<table class="table table-striped">
+
+    <thead>
+        <tr>
+            <th>Usuario</th>
+            <th>Total Ventas</th>
+        </tr>
+    </thead>
+
+    <tbody id="tabla-ventas">
+
+    </tbody>
+
+</table>
+
+<script>
+
+fetch("/api/reporte_ventas")
+
+.then(response => response.json())
+
+.then(data => {
+
+    let tabla = document.getElementById("tabla-ventas");
+
+    data.forEach(item => {
+
+        tabla.innerHTML += `
+        <tr>
+            <td>${item.nombre}</td>
+            <td>${item.total_ventas}</td>
+        </tr>
+        `;
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

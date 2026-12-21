@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><p class="text-primary text-uppercase fw-semibold mb-1">Operación</p><h1 class="h2 mb-0">Registrar venta</h1></div>
+  <span class="badge text-bg-success">Sesión: {{ session.get('usuario') }}</span>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+      <h2 class="h5 mb-3">Nueva venta</h2>
+      <label for="producto" class="form-label">Producto</label>
+      <select id="producto" class="form-select mb-3" required>
+        {% for producto in productos %}<option value="{{ producto.id_producto }}" data-precio="{{ producto.precio }}" data-stock="{{ producto.stock }}">{{ producto.nombre }} — {{ producto.stock }} disponibles</option>{% endfor %}
+      </select>
+      <label for="cantidad" class="form-label">Cantidad</label>
+      <input id="cantidad" class="form-control mb-3" type="number" min="1" value="1" required>
+      <div class="d-flex justify-content-between mb-3"><span class="text-secondary">Total estimado</span><strong id="total">$0</strong></div>
+      <button id="registrar" class="btn btn-primary w-100" {% if not productos %}disabled{% endif %}>Registrar venta</button>
+      <div id="mensaje" class="mt-3" role="status" aria-live="polite"></div>
+    </div></div>
+    <div class="alert alert-info mt-3 mb-0">La venta descuenta el inventario automáticamente. No se permite vender más unidades de las disponibles.</div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Actividad reciente</h2><span class="text-secondary small">Últimas 100 ventas</span></div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Fecha</th><th>Producto</th><th>Vendedor</th><th class="text-end">Unidades</th><th class="text-end">Total</th></tr></thead>
+      <tbody>{% for venta in historial %}<tr><td>{{ venta.fecha.strftime('%d/%m/%Y %H:%M') if venta.fecha else '—' }}</td><td>{{ venta.producto }}</td><td>{{ venta.usuario }}</td><td class="text-end">{{ venta.cantidad }}</td><td class="text-end">${{ '{:,.0f}'.format(venta.total) }}</td></tr>{% else %}<tr><td colspan="5" class="text-center text-secondary py-4">Aún no hay ventas registradas.</td></tr>{% endfor %}</tbody></table></div>
+    </div></div>
+  </div>
+</div>
+<script>
+const selectProducto = document.getElementById('producto');
+const cantidadInput = document.getElementById('cantidad');
+const total = document.getElementById('total');
+const formatoCOP = new Intl.NumberFormat('es-CO', {style:'currency', currency:'COP', maximumFractionDigits:0});
+function actualizarTotal(){
+  const opcion = selectProducto?.selectedOptions[0];
+  total.textContent = opcion ? formatoCOP.format(Number(opcion.dataset.precio) * Number(cantidadInput.value || 0)) : formatoCOP.format(0);
+  if(opcion) cantidadInput.max = opcion.dataset.stock;
+}
+selectProducto?.addEventListener('change', actualizarTotal);
+cantidadInput.addEventListener('input', actualizarTotal);
+actualizarTotal();
+document.getElementById('registrar').addEventListener('click', async () => {
+  const boton = document.getElementById('registrar');
+  const caja = document.getElementById('mensaje');
+  boton.disabled = true;
+  caja.className = 'mt-3';
+  caja.textContent = 'Procesando venta…';
+  try {
+    const respuesta = await fetch('/api/ventas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id_producto:selectProducto.value, cantidad:cantidadInput.value})});
+    const datos = await respuesta.json();
+    if(!respuesta.ok) throw new Error(datos.error || 'No se pudo registrar la venta');
+    caja.classList.add('alert','alert-success');
+    caja.textContent = `${datos.mensaje}. Total: ${formatoCOP.format(datos.total)}. Stock restante: ${datos.stock_restante}.`;
+    window.setTimeout(() => window.location.reload(), 1000);
+  } catch(error) {
+    caja.classList.add('alert','alert-danger');
+    caja.textContent = error.message;
+  } finally { boton.disabled = false; }
+});
+</script>
+{% endblock %}

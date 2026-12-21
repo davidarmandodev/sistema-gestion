@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+
+# Git
+.git/
+
+# Variables de entorno
+.env
+.env.*
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Copias de seguridad
+backup_*.sql
+backups/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

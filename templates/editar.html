@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Usuario</title>
+</head>
+
+<body>
+
+    <h1>Editar Usuario</h1>
+
+    <form method="POST">
+
+        <label>Nombre:</label><br>
+        <input type="text"
+               name="nombre"
+               value="{{ usuario.nombre }}">
+
+        <br><br>
+
+        <label>Correo:</label><br>
+        <input type="email"
+               name="correo"
+               value="{{ usuario.correo }}">
+
+        <br><br>
+
+        <button type="submit">
+            Actualizar
+        </button>
+
+    </form>
+
+</body>
+
+</html>
