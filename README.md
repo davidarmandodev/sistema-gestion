@@ -26,14 +26,17 @@ La primera inicialización de MySQL carga los scripts de `database/` y los datos
 
 ## Usuarios de demostración
 
-| Rol | Correo | Contraseña inicial |
-| --- | --- | --- |
-| Administrador | `admin@sistemagestion.com` | `1234` |
-| Supervisor | `supervisor@sistemagestion.com` | `1234` |
-| Empleado | `empleado@sistemagestion.com` | `1234` |
+El sistema incluye tres perfiles de acceso para probar sus funcionalidades:
 
-Las claves del seed son únicamente para demostración. Al iniciar sesión, el sistema migra automáticamente cada clave antigua al formato hash; también amplía el campo de base de datos sin perder datos para guardar los hashes. Las cuentas nuevas requieren mínimo 8 caracteres. Cambia las claves demo antes de publicar una instancia accesible por otras personas.
+| Rol | Correo |
+| --- | --- |
+| Administrador | admin@sistemagestion.com |
+| Supervisor | supervisor@sistemagestion.com |
+| Empleado | empleado@sistemagestion.com |
 
+Las credenciales iniciales se utilizan únicamente para pruebas locales. Se recomienda cambiarlas antes de desplegar una instancia accesible por otras personas.
+
+Las contraseñas se almacenan mediante funciones de hash.
 ## Módulos
 
 - **Administrador:** tablero ejecutivo, alta y edición de usuarios, catálogo e inventario, reporte de productos y registro de ventas.
