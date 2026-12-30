@@ -4,6 +4,28 @@ Aplicación web de gestión de inventario y ventas. Permite administrar usuarios
 
 Proyecto demostrativo de portafolio: muestra autenticación por roles, operaciones CRUD, API REST, transacciones en MySQL, inventario y dashboards con gráficas.
 
+## Capturas de la aplicación
+
+### Panel ejecutivo
+
+![Panel ejecutivo con indicadores de usuarios, productos, ventas e inventario](docs/screenshots/dashboard-ejecutivo.png)
+
+### Registro de ventas
+
+![Formulario para registrar una venta y actividad reciente](docs/screenshots/ventas.png)
+
+### Productos e inventario
+
+![Catálogo de productos con precio, stock y acciones de administración](docs/screenshots/productos-inventario.png)
+
+### Gráficas
+
+![Gráficas de ventas por usuario y distribución de productos vendidos](docs/screenshots/graficas.png)
+
+### Reporte de productos más vendidos
+
+![Reporte de productos ordenado por unidades vendidas](docs/screenshots/productos-mas-vendidos.png)
+
 ## Tecnologías
 
 - Python, Flask, Jinja2 y MySQL 8.4
@@ -26,17 +48,14 @@ La primera inicialización de MySQL carga los scripts de `database/` y los datos
 
 ## Usuarios de demostración
 
-El sistema incluye tres perfiles de acceso para probar sus funcionalidades:
+| Rol | Correo | Contraseña inicial |
+| --- | --- | --- |
+| Administrador | `admin@sistemagestion.com` | `1234` |
+| Supervisor | `supervisor@sistemagestion.com` | `1234` |
+| Empleado | `empleado@sistemagestion.com` | `1234` |
 
-| Rol | Correo |
-| --- | --- |
-| Administrador | admin@sistemagestion.com |
-| Supervisor | supervisor@sistemagestion.com |
-| Empleado | empleado@sistemagestion.com |
+Las claves del seed son únicamente para demostración. Al iniciar sesión, el sistema migra automáticamente cada clave antigua al formato hash; también amplía el campo de base de datos sin perder datos para guardar los hashes. Las cuentas nuevas requieren mínimo 8 caracteres. Cambia las claves demo antes de publicar una instancia accesible por otras personas.
 
-Las credenciales iniciales se utilizan únicamente para pruebas locales. Se recomienda cambiarlas antes de desplegar una instancia accesible por otras personas.
-
-Las contraseñas se almacenan mediante funciones de hash.
 ## Módulos
 
 - **Administrador:** tablero ejecutivo, alta y edición de usuarios, catálogo e inventario, reporte de productos y registro de ventas.
